@@ -1,14 +1,15 @@
 'use strict';
 (() => {
 const {C,box,dot,text,clamp,lerp} = K, A = K.art;
-const LEN=29500, LANES=[105,195,285];
-const SIGNS=['TASTY CROUSTY : 2 KM','PERDU : 1 LEGO (NEZ)','LIT À LOUER, 2 ANS MINIMUM','ZUMBA & COLETTE, MAIRES DE LOS KRAZY','ONE PIECE : TOUT DROIT','URGENCES NASALES, SORTIE 1','TASTY CROUSTY : DEMI-TOUR !'];
+const LEN=29500, LANES=[105,195,285], EDGE=88;
+const SIGNS=['TASTY CROUSTY : 2 KM','MUSÉE DU LEGO DANS LE NEZ','LIT SQUATTÉ 2 ANS : ON N’OUBLIE PAS','ZUMBA & COLETTE, MAIRES DE LOS KRAZY','ONE PIECE : TOUT DROIT','URGENCES NASALES, SORTIE 1','TASTY CROUSTY : DEMI-TOUR !'];
 const COLS=['#3f8fb5','#efe6d2','#8c6bb0','#5f9e55','#c9743b'];
 
 K.games.run = {
+  follow:true, // la voiture suit la position exacte du pouce
   music:{ bpm:138, bass:[0,null,0,12,0,null,0,10,0,null,0,12,0,7,10,12], lead:[12,null,null,15,null,null,17,null,null,15,null,12,null,null,10,null], prog:[0,0,3,-2], type:'sawtooth' },
   start(done){
-    this.done=done; this.fx=new K.FX(); this.t=0; this.d=0; this.v=260; this.lane=1; this.x=LANES[1]; this.tilt=0; this.stars=0; this.inv=0; this.boost=0; this.n=0; this.meals=0; this.total=0; this.crashes=0; this.over=0; this.shown=0; this.sir=0; this.obs=[]; this.items=[]; this.skids=[];
+    this.done=done; this.fx=new K.FX(); this.t=0; this.d=0; this.v=260; this.lane=1; this.x=this.tx=LANES[1]; this.tilt=0; this.stars=0; this.inv=0; this.boost=0; this.n=0; this.meals=0; this.total=0; this.crashes=0; this.over=0; this.shown=0; this.sir=0; this.obs=[]; this.items=[]; this.skids=[];
     // même tracé à chaque partie : les temps sont comparables
     const r=K.rng(666), pick=a=>a[r()*a.length|0]; let z=1100, free=1, lastTwo=false;
     while(z<LEN-700){ const k=z/LEN; free=(free+(r()<.5?1:2))%3; const others=[0,1,2].filter(l=>l!==free);
@@ -18,31 +19,30 @@ K.games.run = {
       else if(q<.5+k*.25){ others.forEach(l=>add(l,r()<.25?'bed':r()<.3?'taxi':'car')); }
       else add(pick(others),r()<.4?'bed':r()<.5?'taxi':'car');
       if(r()<.62){ this.items.push({z:z+(r()<.5?0:190),l:free}); this.total++; }
-      z+=lerp(590,455,k)+r()*110; }
+      z+=lerp(650,510,k)+r()*110; }
     this.signs=SIGNS.map((s,i)=>({s,z:1500+i*(LEN-3000)/(SIGNS.length-1)}));
   },
   py(){ return K.H-Math.max(170,K.H*.23); },
-  go(dir){ if(this.over) return; const n=clamp(this.lane+dir,0,2); if(n!==this.lane){ this.lane=n; K.sfx.lane(); } },
-  down(x,y){ this.sx=x; this.sy=y; this.sw=false; this.held=true; },
-  move(x){ if(!this.held) return; const d=x-this.sx; if(Math.abs(d)>26){ this.go(Math.sign(d)); this.sx=x; this.sw=true; } },
-  up(x){ if(this.held&&!this.sw) this.go(x<K.W/2?-1:1); this.held=false; },
+  go(dir){ if(this.over) return; const n=clamp(this.lane+dir,0,2); if(n!==this.lane){ this.lane=n; this.tx=LANES[n]; K.sfx.lane(); } },
+  down(x){ this.move(x); },
+  move(x){ if(this.over) return; this.tx=clamp(x,EDGE,K.W-EDGE); this.lane=clamp(Math.round((this.tx-LANES[0])/90),0,2); },
   key(k){ if(k==='ArrowLeft') this.go(-1); if(k==='ArrowRight') this.go(1); },
   update(dt){
     this.fx.update(dt); this.shown=lerp(this.shown,this.stars,1-Math.pow(.02,dt));
     if(this.over){ this.over+=dt; if(this.busted) this.v*=Math.pow(.05,dt); this.d+=this.v*dt; if(this.over>2.2&&!this.fin){ this.fin=1; this.done(this.busted?{busted:true}:{value:this.t,lines:[['Tasty Crousty',this.meals+' / '+this.total],['Chocs',this.crashes]]}); } return; }
     this.t+=dt; this.inv=Math.max(0,this.inv-dt); this.boost=Math.max(0,this.boost-dt);
     const top=lerp(470,590,clamp(this.d/LEN,0,1))*(this.boost>0?1.26:1); this.v+=clamp(top-this.v,-500*dt,340*dt); this.d+=this.v*dt;
-    const px=this.x; this.x+=clamp(LANES[this.lane]-this.x,-640*dt,640*dt); this.tilt=lerp(this.tilt,clamp((this.x-px)/dt/640,-1,1)*.24,1-Math.pow(.0001,dt));
+    const px=this.x; this.x+=clamp(this.tx-this.x,-1500*dt,1500*dt); this.tilt=lerp(this.tilt,clamp((this.x-px)/dt/640,-1,1)*.24,1-Math.pow(.0001,dt));
     if(this.stars>0){ this.sir-=dt; if(this.sir<=0){ this.sir=2.8-this.stars*.3; K.sfx.siren(); } }
     for(const o of this.obs){ if(o.z<this.d-300||o.hit) continue; if(o.z>this.d+1000) break; if(o.type==='car'||o.type==='taxi') o.z+=55*dt;
       const ox=o.type==='block'?(LANES[o.l]+LANES[o.l2])/2:LANES[o.l], hw=o.type==='block'?88:27, hh=o.type==='block'?16:44;
-      if(!this.inv&&Math.abs(o.z-this.d)<hh+42&&Math.abs(ox-this.x)<hw+20){ o.hit=1; this.crash(o); } }
+      if(!this.inv&&Math.abs(o.z-this.d)<hh+42&&Math.abs(ox-this.x)<hw+10){ o.hit=1; this.crash(o); } }
     for(const i of this.items){ if(i.got||Math.abs(i.z-this.d)>62||Math.abs(LANES[i.l]-this.x)>46) continue; i.got=1; this.meals++; this.n++; this.boost=1.3; K.sfx.box(); K.buzz(12); const y=this.py()-40; this.fx.burst(this.x,y,10,['#d9822b',C.cream,C.sun],230,7);
       if(this.n%5===0&&this.stars>0){ this.stars--; this.fx.pop('UNE ÉTOILE DE MOINS',K.W/2,y-60,22); } else this.fx.pop(['CROUSTY !','MIAM !','BOOST !'][this.meals%3],this.x,y-40,20); }
     if(this.d>=LEN){ this.over=.01; K.sfx.win(); this.fx.burst(K.W/2,K.H*.5,60,[C.sun,C.red,C.sea,C.cream],460,10); }
   },
-  crash(o){ this.crashes++; this.stars++; this.n=0; this.inv=1.3; this.boost=0; this.v=130; this.fx.shake(22); this.fx.flash(C.red,.35); K.sfx.crash(); K.buzz(140); this.fx.burst(this.x,this.py()-40,18,[C.cream,C.sun,'#8b9aa1'],300,8);
-    this.fx.pop(o.type==='bed'?'ENCORE DANS MON LIT ?!':o.type==='block'?'BARRAGE !':o.type==='police'?'PAS LA POLICE !':'CONSTAT À L’AMIABLE ?',K.W/2,this.py()-130,22,C.cream);
+  crash(o){ this.crashes++; this.t+=2; this.fx.pop('+2 s',K.W/2,K.top+90,26,C.red); this.stars++; this.n=0; this.inv=1.3; this.boost=0; this.v=130; this.fx.shake(22); this.fx.flash(C.red,.35); K.sfx.crash(); K.buzz(140); this.fx.burst(this.x,this.py()-40,18,[C.cream,C.sun,'#8b9aa1'],300,8);
+    this.fx.pop(o.type==='bed'?'COMME À L’ÉPOQUE !':o.type==='block'?'BARRAGE !':o.type==='police'?'PAS LA POLICE !':'CONSTAT À L’AMIABLE ?',K.W/2,this.py()-130,22,C.cream);
     if(this.stars>=5){ this.over=.01; this.busted=true; K.sfx.lose(); } },
   draw(g){
     const H=K.H,W=K.W,py=this.py(),d=this.d,sy=z=>py-(z-d); this.fx.begin(g);

@@ -72,12 +72,12 @@ const after=i=>i<2?phone(IDS[i+1]):phone('safe');
 /* ---------- Coffre ---------- */
 function safe(){
   let val='';
-  screen('safe',`<button class="link" id="back">Retour</button><div class="vault"><div class="inside"><button class="paper" id="paper" disabled>Un papier plié.<br>Touche pour l’ouvrir.</button></div><div class="door"><div class="screen"><i></i><i></i><i></i></div><div class="keys">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-n="${n}">${n}</button>`).join('')}<button data-n="c" class="w">Effacer</button><button data-n="0">0</button></div></div></div><p class="hint">Un chiffre par mission, dans l’ordre :<br>le Lego, les années dans mon lit, le maillot.</p>`,'vault');
+  screen('safe',`<button class="link" id="back">Retour</button><div class="vault"><div class="inside"><button class="paper" id="paper" disabled>Un papier plié.<br>Touche pour l’ouvrir.</button></div><div class="door"><div class="screen"><i></i><i></i><i></i></div><div class="keys">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-n="${n}">${n}</button>`).join('')}<button data-n="c" class="w">Effacer</button><button data-n="0">0</button></div></div></div><p class="hint">Un chiffre par mission, dans l’ordre :<br>le Lego de quand tu étais bébé, les années<br>à squatter mon lit, ton maillot.</p>`,'vault');
   on('#back',home); const cells=ui.querySelectorAll('.screen i'), door=$('.door'); let busy=false;
   const show=()=>cells.forEach((c,i)=>c.textContent=val[i]||'');
   ui.querySelectorAll('[data-n]').forEach(b=>b.addEventListener('click',()=>{ if(busy) return; K.audio.unlock(); K.sfx.tap(); K.buzz(10); val=b.dataset.n==='c'?'':val+b.dataset.n; show();
     if(val.length===3){ busy=true; if(val===code){ wait(350,()=>{ K.sfx.clunk(); K.buzz([40,60,120]); door.classList.add('open'); $('.hint').textContent=''; wait(1300,()=>{ $('#paper').disabled=false; }); }); }
-      else wait(250,()=>{ K.sfx.hurt(); door.classList.add('no'); $('.hint').textContent='Raté. Un indice par chiffre : le Lego dans le nez, les années dans mon lit, ton numéro.'; wait(500,()=>{ door.classList.remove('no'); val=''; show(); busy=false; }); }); } }));
+      else wait(250,()=>{ K.sfx.hurt(); door.classList.add('no'); $('.hint').textContent='Raté. Un indice par chiffre : le Lego de quand tu étais bébé, les années à squatter mon lit, ton numéro.'; wait(500,()=>{ door.classList.remove('no'); val=''; show(); busy=false; }); }); } }));
   on('#paper',reveal);
 }
 function reveal(){
@@ -100,7 +100,9 @@ function frame(ts){
 }
 const cv=K.cv; let pid=null;
 cv.addEventListener('pointerdown',e=>{ K.audio.unlock(); if(mode!=='play'||paused) return; if(gid!=='clutch'&&pid!==null) return; pid=e.pointerId; try{ cv.setPointerCapture(pid); }catch(_){} const p=K.point(e); game.down&&game.down(p.x,p.y); });
-cv.addEventListener('pointermove',e=>{ if(mode!=='play'||paused||e.pointerId!==pid) return; const p=K.point(e); game.move&&game.move(p.x,p.y); });
+cv.addEventListener('pointermove',e=>{ if(mode!=='play'||paused) return; const p=K.point(e);
+  if(pid===null&&game.follow&&e.buttons){ pid=e.pointerId; game.down(p.x,p.y); return; } // pouce posé pendant le décompte
+  if(e.pointerId!==pid) return; game.move&&game.move(p.x,p.y); });
 const end=e=>{ if(e.pointerId!==pid) return; pid=null; if(mode!=='play'||paused) return; const p=K.point(e); if(e.type==='pointerup') game.up&&game.up(p.x,p.y); };
 cv.addEventListener('pointerup',end); cv.addEventListener('pointercancel',end);
 addEventListener('keydown',e=>{ if(e.key==='Escape') setPause(!paused); else if(mode==='play'&&!paused&&game.key) game.key(e.key); });

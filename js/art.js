@@ -36,21 +36,37 @@ const Art = K.art = {
     Art.hat(g,0,-42,1.15,-.06);
   }); },
 
-  cat(g,x,y,s,c,o={}){ at(g,x,y,s,()=>{ // pieds à y=0, ~100 de haut
-    const up=o.arms||0, w=Math.sin((o.t||0)*5);
-    g.beginPath(); g.moveTo(22,-10); g.bezierCurveTo(62,-6,58+w*6,-52,44+w*8,-60); g.lineWidth=17; g.lineCap='round'; g.strokeStyle=C.ink; g.stroke(); g.lineWidth=10; g.strokeStyle=c.poil; g.stroke();
-    ell(g,0,-28,29,31,c.poil,4); ell(g,0,-22,17,21,c.ventre);
-    for(const d of [-1,1]){ const ax=d*(26+up*8), ay=K.lerp(-22,-104,up); line(g,[[d*22,-42],[ax,ay]],17); line(g,[[d*22,-42],[ax,ay]],10,c.poil); dot(g,ax,ay,8,c.ventre,3.5); }
+  cat(g,x,y,s,c,o={}){ at(g,x,y,s*(c.taille||1),()=>{ // pieds à y=0, ~100 de haut
+    const up=o.arms||0, w=Math.sin((o.t||0)*5), tabby=c.robe==='tigre', dark=c.taches||c.poil;
+    const tail=()=>{ g.beginPath(); g.moveTo(22,-10); g.bezierCurveTo(62,-6,58+w*6,-52,44+w*8,-60); };
+    g.lineCap='round'; tail(); g.lineWidth=17; g.strokeStyle=C.ink; g.stroke(); tail(); g.lineWidth=10; g.strokeStyle=dark; g.stroke();
+    g.save(); g.lineCap='butt'; g.setLineDash([5,8]); tail(); g.strokeStyle=c.motif; g.stroke(); g.restore(); // queue annelée
+    const bw=tabby?26:31;
+    ell(g,0,-28,bw,31,c.poil);
+    g.save(); g.beginPath(); g.ellipse(0,-28,bw,31,0,0,TAU); g.clip();
+    if(!tabby){ ell(g,-29,-30,17,25,dark); ell(g,30,-26,16,24,dark); for(const d of [-1,1]) for(const yy of [-42,-32,-22]) line(g,[[d*31,yy],[d*19,yy+3]],3,c.motif); }
+    else { ell(g,0,-20,13,21,c.ventre); for(const d of [-1,1]) for(const yy of [-46,-37,-28,-19]) line(g,[[d*28,yy-2],[d*12,yy+4]],4,c.motif); }
+    g.restore(); g.beginPath(); g.ellipse(0,-28,bw,31,0,0,TAU); g.lineWidth=4; g.strokeStyle=C.ink; g.stroke();
+    for(const d of [-1,1]){ const ax=d*(26+up*8), ay=K.lerp(-22,-104,up); line(g,[[d*22,-42],[ax,ay]],17); line(g,[[d*22,-42],[ax,ay]],10,c.poil);
+      if(tabby) for(const q of [.35,.65]){ const px=K.lerp(d*22,ax,q),py=K.lerp(-42,ay,q); line(g,[[px-4,py],[px+4,py]],3,c.motif); }
+      dot(g,ax,ay,8,c.ventre,3.5); }
     ell(g,-14,-3,12,7,c.ventre,3.5); ell(g,14,-3,12,7,c.ventre,3.5);
-    poly(g,[[-33,-78],[-32,-108],[-9,-93]],c.poil,4); poly(g,[[33,-78],[32,-108],[9,-93]],c.poil,4);
-    ell(g,0,-72,35,28,c.poil,4);
-    for(const i of [-1,0,1]) line(g,[[i*9,-97],[i*8,-86]],4,c.motif);
-    line(g,[[-32,-70],[-23,-68]],4,c.motif); line(g,[[32,-70],[23,-68]],4,c.motif);
-    ell(g,0,-61,16,11,c.ventre);
-    if(o.mad){ line(g,[[-23,-83],[-8,-76]],4); line(g,[[23,-83],[8,-76]],4); }
-    ell(g,-14,-73,6.5,7.5,c.yeux,2.5); ell(g,14,-73,6.5,7.5,c.yeux,2.5); ell(g,-14,-73,2,6,C.ink); ell(g,14,-73,2,6,C.ink);
-    poly(g,[[-4,-66],[4,-66],[0,-62]],'#e4687a',1.5);
-    line(g,[[-6,-57],[0,-60],[6,-57]],2.5);
+    if(c.collier){ g.beginPath(); g.ellipse(0,-52,23,8,0,.15,Math.PI-.15); g.lineWidth=9; g.strokeStyle=C.ink; g.stroke(); g.lineWidth=5; g.strokeStyle=c.collier; g.stroke(); line(g,[[9,-44],[13,-31]],8); line(g,[[9,-44],[13,-31]],4,c.collier); }
+    const eh=tabby?-116:-108;
+    for(const d of [-1,1]){ poly(g,[[d*33,-78],[d*33,eh],[d*8,-93]],dark,4); poly(g,[[d*28,-86],[d*29,eh+10],[d*16,-92]],'#e0a498'); }
+    ell(g,0,-72,35,28,c.poil);
+    g.save(); g.beginPath(); g.ellipse(0,-72,35,28,0,0,TAU); g.clip();
+    if(!tabby){ // calotte tigrée ouverte sur un museau blanc
+      poly(g,[[-40,-104],[-1,-104],[-5,-88],[-10,-78],[-24,-70],[-40,-66]],dark); poly(g,[[40,-104],[1,-104],[5,-88],[10,-78],[24,-70],[40,-66]],dark); }
+    for(const i of [-1.6,-.6,.6,1.6]) line(g,[[i*9,-100],[i*7.5,-87]],3.5,c.motif);
+    for(const d of [-1,1]) for(const yy of tabby?[-72,-64]:[-76]) line(g,[[d*36,yy],[d*24,yy+2]],3.5,c.motif);
+    g.restore(); g.beginPath(); g.ellipse(0,-72,35,28,0,0,TAU); g.lineWidth=4; g.strokeStyle=C.ink; g.stroke();
+    ell(g,0,-60,15,10,c.ventre);
+    if(c.moustache){ ell(g,-7,-60,7,3.8,c.moustache,0,-.3); ell(g,7,-61,5,3,c.moustache,0,.3); }
+    if(o.mad){ line(g,[[-23,-84],[-8,-77]],4); line(g,[[23,-84],[8,-77]],4); }
+    ell(g,-14,-73,6.5,7.5,c.yeux,2.5); ell(g,14,-73,6.5,7.5,c.yeux,2.5); ell(g,-14,-73,2.2,6,C.ink); ell(g,14,-73,2.2,6,C.ink);
+    poly(g,[[-4,-66],[4,-66],[0,-62]],c.nez||'#d98577',1.5);
+    line(g,[[-6,-56],[0,-59],[6,-56]],2.5);
     if(o.whistle){ box(g,-4,-58,16,9,3,C.sun,2.5); }
   }); },
 
